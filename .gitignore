@@ -1,0 +1,22 @@
+# Python artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Scan run outputs
+runs/*
+!runs/.gitkeep
+
+# OS and sample archives
+.DS_Store
+Thumbs.db
+sample_data.zip

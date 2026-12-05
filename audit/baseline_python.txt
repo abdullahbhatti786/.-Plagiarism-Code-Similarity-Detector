@@ -1,0 +1,64 @@
+==============================================================================
+CodeSleuth — Code Similarity & Plagiarism Evidence Report
+Note: Similarity is evidence, not proof. Instructor review is required.
+==============================================================================
+Files scanned: 12 | Possible pairs: 66 | Flagged (>= 55%): 6 | Groups: 2 | Time: 0.137s
+Settings: k=7, threshold=55%, ignore_imports=False, template=template.py
+Not enough data (< 30 tokens): s10_omar
+
+RANKED PAIRS
+------------------------------------------------------------------------------
+Rank  Student A      Student B       Score    FP%   LCS% Risk            MaxBlk  Blks
+------------------------------------------------------------------------------
+1     s01_ali        s02_sara       100.0% 100.0% 100.0% High                51     2
+2     s06_noor       s08_zain       100.0% 100.0% 100.0% High                49     2
+3     s07_usman      s08_zain       100.0% 100.0% 100.0% High                49     2
+4     s06_noor       s07_usman      100.0% 100.0% 100.0% High                40     2
+5     s01_ali        s03_hamza       64.8%  88.6%  29.2% Medium              24    20
+6     s02_sara       s03_hamza       64.8%  88.6%  29.2% Medium              24    20
+7     s04_ayesha     s12_danish      51.5%  40.9%  67.4% Low                  8    20
+8     s02_sara       s12_danish      36.7%  27.9%  50.0% Low                 13    14
+9     s01_ali        s12_danish      36.7%  27.9%  50.0% Low                 12    14
+10    s02_sara       s11_hira        30.8%  25.9%  38.1% None                15    18
+11    s01_ali        s11_hira        30.8%  25.9%  38.1% None                13    18
+12    s03_hamza      s12_danish      24.6%  22.2%  28.3% None                 8    12
+13    s02_sara       s04_ayesha      24.1%  18.5%  32.6% None                15    23
+14    s01_ali        s04_ayesha      24.1%  18.5%  32.6% None                13    23
+15    s03_hamza      s11_hira        20.8%  23.5%  16.7% None                11    19
+16    s03_hamza      s04_ayesha      15.2%  13.8%  17.4% None                 8    21
+17    s04_ayesha     s08_zain        13.1%  12.0%  14.6% None                 7     3
+18    s04_ayesha     s06_noor        13.1%  12.0%  14.6% None                 6     3
+19    s04_ayesha     s07_usman       13.1%  12.0%  14.6% None                 6     3
+20    s04_ayesha     s11_hira         6.0%   9.9%   0.0% None                14    14
+21    s08_zain       s12_danish       6.0%   9.9%   0.0% None                13     6
+22    s06_noor       s12_danish       6.0%   9.9%   0.0% None                10     6
+23    s07_usman      s12_danish       6.0%   9.9%   0.0% None                10     6
+24    s05_bilal      s11_hira         5.4%   9.0%   0.0% None                 4     5
+25    s11_hira       s12_danish       3.5%   5.9%   0.0% None                 5    10
+26    s03_hamza      s06_noor         1.6%   2.7%   0.0% None                 4     4
+27    s03_hamza      s07_usman        1.6%   2.7%   0.0% None                 4     4
+28    s03_hamza      s08_zain         1.6%   2.7%   0.0% None                 4     4
+29    s01_ali        s08_zain         1.4%   2.3%   0.0% None                 3     5
+30    s02_sara       s08_zain         1.4%   2.3%   0.0% None                 3     5
+31    s01_ali        s06_noor         1.4%   2.3%   0.0% None                 2     5
+32    s01_ali        s07_usman        1.4%   2.3%   0.0% None                 2     5
+33    s02_sara       s06_noor         1.4%   2.3%   0.0% None                 2     5
+34    s02_sara       s07_usman        1.4%   2.3%   0.0% None                 2     5
+35    s05_bilal      s06_noor         1.3%   2.2%   0.0% None                 4     2
+36    s05_bilal      s07_usman        1.3%   2.2%   0.0% None                 4     2
+37    s05_bilal      s08_zain         1.3%   2.2%   0.0% None                 4     2
+38    s03_hamza      s05_bilal        1.0%   1.7%   0.0% None                 3     6
+39    s06_noor       s11_hira         0.8%   1.3%   0.0% None                 4     3
+40    s07_usman      s11_hira         0.8%   1.3%   0.0% None                 4     3
+41    s08_zain       s11_hira         0.8%   1.3%   0.0% None                 4     3
+42    s05_bilal      s12_danish       0.8%   1.4%   0.0% None                 3    12
+43    s01_ali        s05_bilal        0.5%   0.9%   0.0% None                 3     3
+44    s02_sara       s05_bilal        0.5%   0.9%   0.0% None                 3     3
+45    s04_ayesha     s05_bilal        0.2%   0.3%   0.0% None                 3     1
+46    s05_bilal      s10_omar         0.0%   0.0%   0.0% Not enough data      0     0
+
+PLAGIARISM GROUPS (DFS / BFS Connected Components)
+------------------------------------------------------------------------------
+Group 1 (3 students, High | max 100.0%, avg 100.0%): s06_noor, s07_usman, s08_zain
+Group 2 (3 students, High | max 100.0%, avg 76.5%): s01_ali, s02_sara, s03_hamza
+==============================================================================

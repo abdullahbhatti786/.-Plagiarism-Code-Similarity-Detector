@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% set active_nav = 'results' %}
+
+{% block title %}CodeSleuth — {{ pair.file_a }} vs {{ pair.file_b }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="toolbar">
+    <div class="subtext">
+      <a href="{{ url_for('results', run_id=run_id) }}" style="color: var(--primary); font-weight: 600;">Results</a>
+      &rsaquo; <span class="mono">{{ pair.file_a }}</span> vs <span class="mono">{{ pair.file_b }}</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      {% if prev_pair %}
+      <a href="{{ url_for('pair_detail', run_id=run_id, file_a=prev_pair.file_a, file_b=prev_pair.file_b) }}" class="btn btn-secondary btn-sm">&lsaquo; Previous pair</a>
+      {% endif %}
+      {% if next_pair %}
+      <a href="{{ url_for('pair_detail', run_id=run_id, file_a=next_pair.file_a, file_b=next_pair.file_b) }}" class="btn btn-secondary btn-sm">Next pair &rsaquo;</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Hero Score Ring -->
+  <div class="card pair-hero">
+    <div class="ring-wrap">
+      {% set pct = pair.final_score %}
+      {% set circum = 226.2 %}
+      {% set offset = circum * (1.0 - (pct / 100.0)) %}
+      {% set ring_color = '#DC2626' if pair.risk == 'High' else ('#D97706' if pair.risk == 'Medium' else ('#2563EB' if pair.risk == 'Low' else '#64748B')) %}
+      <svg width="86" height="86" viewBox="0 0 86 86" aria-label="Overall similarity {{ pct }}%">
+        <circle cx="43" cy="43" r="36" fill="none" stroke="#E2E8F0" stroke-width="7"></circle>
+        <circle cx="43" cy="43" r="36" fill="none" stroke="{{ ring_color }}" stroke-width="7"
+                stroke-dasharray="{{ circum }}" stroke-dashoffset="{{ offset|round(2) }}"
+                stroke-linecap="round" transform="rotate(-90 43 43)"></circle>
+        <text x="43" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A" class="mono">{{ pct|round(0)|int }}%</text>
+      </svg>
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h1 style="margin: 0; font-size: 20px;">Overall similarity</h1>
+          <span class="badge badge-{{ pair.risk|lower|replace(' ', '-') }}">{{ pair.risk }}</span>
+          {% if pair.language_label %}
+          <span class="badge badge-lang">{{ pair.language_label }}</span>
+          {% endif %}
+          {% if (left_file.metadata and left_file.metadata.get('is_notebook')) or (right_file.metadata and right_file.metadata.get('is_notebook')) %}
+          <span class="badge badge-low">Notebook (code cells only)</span>
+          {% endif %}
+        </div>
+        <div class="subtext" style="margin-top: 4px;">
+          {% if pair.containment_score is not none %}
+          Combined weighted score across k-gram fingerprints (40%), winnowed-chunk LCS (20%), and chunk containment (40%).
+          {% else %}
+          Combined weighted score across k-gram fingerprints (60%) and ordered {{ 'sentence' if pair.unit_label == 'sentences' else 'line' }} sequence LCS (40%).
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="subtext mono">
+      {{ left_file.filename }} ({{ left_file.line_count }} {{ left_file.unit_label or 'lines' }}) &harr; {{ right_file.filename }} ({{ right_file.line_count }} {{ right_file.unit_label or 'lines' }})
+    </div>
+  </div>
+
+  <!-- Breakdown Cards -->
+  <div class="pair-metrics">
+    <div class="card metric-card">
+      <div class="metric-label">Fingerprint match</div>
+      <div class="metric-value tabular-nums">{{ pair.fingerprint_score }}%</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Ordered match (LCS)</div>
+      <div class="metric-value tabular-nums">{{ pair.lcs_score }}%</div>
+    </div>
+    {% if pair.containment_score is not none %}
+    <div class="card metric-card">
+      <div class="metric-label">Chunk containment</div>
+      <div class="metric-value tabular-nums">{{ pair.containment_score }}%</div>
+    </div>
+    {% endif %}
+    <div class="card metric-card">
+      <div class="metric-label">Longest match</div>
+      <div class="metric-value tabular-nums">{{ pair.longest_block }} {{ pair.unit_label or 'lines' }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Matching blocks</div>
+      <div class="metric-value tabular-nums">{{ pair.num_blocks }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Rare shared fingerprints</div>
+      <div class="metric-value tabular-nums">{{ pair.rare_shared }}</div>
+    </div>
+  </div>
+
+  <!-- Why Flagged + Instructor Warning -->
+  <div class="why-grid">
+    <div class="card why-card">
+      <strong style="font-size: 14px;">Why flagged</strong>
+      <ul>
+        {% for reason in pair.why_flagged %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="alert alert-warning" style="margin-bottom: 0; height: 100%;">
+      <div>
+        <strong>Instructor review required</strong>
+        <p style="margin: 6px 0 0; line-height: 1.55;">
+          This score is an indicator. Please review the code before deciding.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Block Jump Chips + Cleaned Version Toggle -->
+  <div class="card block-bar">
+    <div class="block-chips">
+      <span class="subtext" style="font-weight: 600;">Jump to:</span>
+      {% if pair.blocks %}
+        {% for blk in pair.blocks %}
+        {% set cidx = loop.index0 % 6 %}
+        {% if blk.unit == "word" %}
+        <button type="button" class="block-chip blk-{{ cidx }}"
+                data-a-anchor="left-word-blk-{{ loop.index0 }}" data-b-anchor="right-word-blk-{{ loop.index0 }}">
+          Block {{ loop.index }} (Words {{ blk.a_start }}&ndash;{{ blk.a_end }})
+        </button>
+        {% else %}
+        <button type="button" class="block-chip blk-{{ cidx }}"
+                data-a-line="{{ blk.a_start }}" data-b-line="{{ blk.b_start }}">
+          Block {{ loop.index }} (L{{ blk.a_start }}&ndash;{{ blk.a_end }})
+        </button>
+        {% endif %}
+        {% endfor %}
+      {% else %}
+        <span class="subtext">No contiguous matching blocks above {{ config_min_block_lines|default(2) }} lines.</span>
+      {% endif %}
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <label class="toggle-label">
+        <input id="sync-scroll-toggle" type="checkbox" checked>
+        <span>Sync scrolling</span>
+      </label>
+      <label class="toggle-label">
+        <input id="cleaned-toggle" type="checkbox">
+        <span>Show cleaned version</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Original Code -->
+  <div id="raw-code-view" class="code-split">
+    <div class="card code-pane">
+      <div class="code-pane-header">
+        <strong class="mono">{{ left_file.filename }} ({{ left_file.line_count }} lines)</strong>
+        <span class="subtext">Student A &middot; {{ left_file.mode }}</span>
+      </div>
+      <div id="left-scroll" class="code-scroll">
+        {% for line in left_file.lines %}
+        {% set ln = loop.index %}
+        {% set b_idx = left_line_blocks.get(ln) %}
+        <div id="left-line-{{ ln }}" class="code-line {% if b_idx is not none %}blk-{{ b_idx % 6 }}{% endif %}">
+          <span class="ln-num">{{ ln }}</span>
+          <span class="ln-code">{% if left_word_segments %}{% for seg, sb_idx, anchor in left_word_segments[loop.index0] %}{% if sb_idx is not none %}<mark {% if anchor %}id="{{ anchor }}" {% endif %}class="blk-{{ sb_idx % 6 }}">{{ seg }}</mark>{% else %}{{ seg }}{% endif %}{% endfor %}{% else %}{{ line }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card code-pane">
+      <div class="code-pane-header">
+        <strong class="mono">{{ right_file.filename }} ({{ right_file.line_count }} lines)</strong>
+        <span class="subtext">Student B &middot; {{ right_file.mode }}</span>
+      </div>
+      <div id="right-scroll" class="code-scroll">
+        {% for line in right_file.lines %}
+        {% set ln = loop.index %}
+        {% set b_idx = right_line_blocks.get(ln) %}
+        <div id="right-line-{{ ln }}" class="code-line {% if b_idx is not none %}blk-{{ b_idx % 6 }}{% endif %}">
+          <span class="ln-num">{{ ln }}</span>
+          <span class="ln-code">{% if right_word_segments %}{% for seg, sb_idx, anchor in right_word_segments[loop.index0] %}{% if sb_idx is not none %}<mark {% if anchor %}id="{{ anchor }}" {% endif %}class="blk-{{ sb_idx % 6 }}">{{ seg }}</mark>{% else %}{{ seg }}{% endif %}{% endfor %}{% else %}{{ line }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Normalized (Cleaned) Code -->
+  <div id="cleaned-code-view" class="code-split" style="display: none;">
+    <div class="card code-pane">
+      <div class="code-pane-header">
+        <strong class="mono">{{ left_file.filename }} (Cleaned tokens)</strong>
+        <span class="subtext">{{ left_file.token_count }} tokens</span>
+      </div>
+      <div class="code-scroll" style="padding: 12px 14px; white-space: pre;">{{ left_file.cleaned_text }}</div>
+    </div>
+    <div class="card code-pane">
+      <div class="code-pane-header">
+        <strong class="mono">{{ right_file.filename }} (Cleaned tokens)</strong>
+        <span class="subtext">{{ right_file.token_count }} tokens</span>
+      </div>
+      <div class="code-scroll" style="padding: 12px 14px; white-space: pre;">{{ right_file.cleaned_text }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pair.js') }}"></script>
+{% endblock %}

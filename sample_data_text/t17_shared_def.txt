@@ -1,0 +1,17 @@
+Hash tables support average constant time insertion, deletion, and lookup operations when load factors stay bounded below threshold limits.
+
+Red-black trees enforce balanced logarithmic search height via node color invariants during insertions and deletions.
+
+Every path from root down toward external sentinel leaves contains identical black node counts.
+
+Recoloring and local tree rotations restore color invariants within constant amortized structural updates.
+
+Java TreeMap and C++ std::map standard containers rely upon red-black balancing internally across sorted keys.
+
+AVL variants maintain stricter height balance differences favoring read-heavy workloads over frequent mutations.
+
+Ordered iterators traverse in-order pointers seamlessly across successor and predecessor links.
+
+Range splits and joins support persistent functional collections via copy-on-write parent path updates.
+
+Benchmark comparisons reveal memory cache locality impacts real lookup latency alongside Big O height bounds.

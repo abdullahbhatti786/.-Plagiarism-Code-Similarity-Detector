@@ -1,0 +1,1 @@
+Assignment Prompt: Compare hash tables, balanced search trees, and graph traversal strategies regarding asymptotic runtime, memory overhead, collision resolution, and empirical cache behavior.

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CodeSleuth{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="{{ url_for('index') }}" class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+              <path d="M8 11h6"></path>
+            </svg>
+          </span>
+          <span>CodeSleuth</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="{{ url_for('index') }}" class="nav-link {% if active_nav == 'upload' %}active{% endif %}">New Scan</a>
+          {% if run_id %}
+          <a href="{{ url_for('results', run_id=run_id) }}" class="nav-link {% if active_nav == 'results' %}active{% endif %}">Results</a>
+          {% endif %}
+          <a href="{{ url_for('index') }}#how-it-works" class="nav-link">How it works</a>
+        </nav>
+      </div>
+      <div class="evidence-pill" title="CodeSleuth highlights similarity evidence for instructor review">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 16v-4"></path>
+          <path d="M12 8h.01"></path>
+        </svg>
+        <span>Similarity is evidence, not proof</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

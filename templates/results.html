@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% set active_nav = 'results' %}
+
+{% block title %}CodeSleuth — Scan Results{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Scan results</h1>
+      <div class="subtext">
+        {{ run.summary.files_scanned }} files &middot;
+        {{ run.summary.total_possible_pairs }} possible pairs &middot;
+        {{ run.summary.elapsed_seconds }} s
+        {% if run.settings.template_filename %}
+          &middot; Template ignored: <span class="mono">{{ run.settings.template_filename }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="{{ url_for('export_csv', run_id=run_id) }}" class="btn btn-secondary">Export CSV</a>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">+ New scan</a>
+    </div>
+  </div>
+
+  {% if run.mass_similarity_alerts %}
+  {% for alert in run.mass_similarity_alerts %}
+  <div class="alert alert-error" role="alert" style="flex-direction: column; gap: 8px;">
+    <div>
+      <strong>Mass similarity alert:</strong>
+      {% if alert.language_label %}
+      <span class="badge badge-lang" style="margin: 0 6px;">{{ alert.language_label }}</span>
+      {% endif %}
+      {{ alert.message }}
+    </div>
+    <div class="member-chips" style="margin: 0;">
+      {% for fid in alert.files %}
+      <span class="member-chip" style="background: #FFFFFF; border-color: #FCA5A5;">{{ fid }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if run.warnings %}
+  <div class="alert alert-warning">
+    <div>
+      <strong>Notices &amp; skipped files:</strong>
+      <ul style="margin: 4px 0 0; padding-left: 18px;">
+        {% for w in run.warnings %}
+        <li>{{ w }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="summary-grid">
+    <div class="card metric-card">
+      <div class="metric-label">Files scanned</div>
+      <div class="metric-value tabular-nums">{{ run.summary.files_scanned }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Pairs flagged</div>
+      <div id="flagged-count-card" class="metric-value tabular-nums" style="color: var(--risk-high);">{{ run.summary.pairs_flagged }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Suspicious groups</div>
+      <div id="groups-count-card" class="metric-value tabular-nums">{{ run.summary.groups_count }}</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-label">Highest similarity</div>
+      <div class="metric-value tabular-nums">{{ run.summary.highest_similarity }}%</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 12px 16px; margin-bottom: 16px; font-size: 13px;">
+    <strong>{{ run.summary.files_scanned }} files scanned</strong>,
+    {{ run.summary.files_with_overlap }} files showed overlapping fingerprints,
+    {{ run.summary.no_overlap_files|length }} files had zero non-template overlap{% if run.summary.short_files_count %},
+    and {{ run.summary.short_files_count }} had not enough data{% endif %}.
+    {% if run.summary.no_overlap_files %}
+    <details style="margin-top: 6px;">
+      <summary class="subtext" style="cursor: pointer;">Show {{ run.summary.no_overlap_files|length }} files with zero non-template overlap</summary>
+      <div class="mono subtext" style="margin-top: 6px; line-height: 1.6;">
+        {{ run.summary.no_overlap_files|join(', ') }}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="card threshold-bar">
+    <div>
+      <strong style="font-size: 13px;">Flag pairs above <span id="live-threshold-label" class="mono" style="color: var(--primary);">{{ run.settings.threshold|int }}%</span></strong>
+      <div class="subtext">Recomputes plagiarism groups server-side via DFS/BFS in real time.</div>
+    </div>
+    <div class="threshold-controls">
+      <span class="subtext mono">20%</span>
+      <input id="live-threshold-slider" type="range" min="20" max="95" value="{{ run.settings.threshold|int }}">
+      <span class="subtext mono">95%</span>
+    </div>
+  </div>
+
+  {% if run.languages and run.languages|length > 1 %}
+  <div id="lang-filter-bar" class="lang-filter-bar">
+    <strong style="font-size: 13px; color: var(--on-surface-muted);">Language group:</strong>
+    <button type="button" class="pill-btn lang-btn active" data-lang="ALL">All ({{ run.summary.files_scanned }})</button>
+    {% for lang in run.languages %}
+    <button type="button" class="pill-btn lang-btn" data-lang="{{ lang.id }}">{{ lang.label }} ({{ lang.files_count }})</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="pairs">Ranked pairs</button>
+    <button type="button" class="tab-btn" data-tab="heatmap">Heatmap</button>
+    <button type="button" class="tab-btn" data-tab="graph">Group graph</button>
+  </div>
+
+  <!-- Tab 1: Ranked Pairs -->
+  <section id="tab-pairs" class="tab-panel active">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input id="pair-search" type="search" class="search-input" placeholder="Search student filename...">
+        <button type="button" class="pill-btn active" data-risk="ALL">All</button>
+        <button type="button" class="pill-btn" data-risk="High">High</button>
+        <button type="button" class="pill-btn" data-risk="Medium">Medium</button>
+        <button type="button" class="pill-btn" data-risk="Low">Low</button>
+        <button type="button" class="pill-btn" data-risk="FLAGGED">Flagged only</button>
+      </div>
+      <div>
+        <select id="pair-sort" class="select-input" aria-label="Sort pairs">
+          <option value="score">Sort: Similarity (highest)</option>
+          <option value="block">Sort: Longest block</option>
+          <option value="blocks">Sort: Matching blocks</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="pairs-empty-state" class="card empty-state" style="display: none;">
+      <div class="empty-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h2 style="margin: 0 0 6px; font-size: 18px;">No suspicious pairs found</h2>
+      <p class="subtext" style="margin: 0 0 16px;">No pairs match the current filter or threshold. Try adjusting the threshold slider.</p>
+      <button type="button" id="lower-threshold-btn" class="btn btn-secondary">Reset filter / lower threshold</button>
+    </div>
+
+    <div id="pairs-table-card" class="card table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Student A</th>
+            <th>Student B</th>
+            <th>Similarity</th>
+            <th>Risk</th>
+            <th>Longest match</th>
+            <th>Matching blocks</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="pairs-tbody"></tbody>
+      </table>
+      <div class="pagination">
+        <span id="pagination-info"></span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="prev-page-btn" class="btn btn-secondary btn-sm">Previous</button>
+          <button type="button" id="next-page-btn" class="btn btn-secondary btn-sm">Next</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Heatmap -->
+  <section id="tab-heatmap" class="tab-panel">
+    <div class="heatmap-layout">
+      <div class="card heatmap-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <strong style="font-size: 15px;">Pairwise similarity matrix</strong>
+          <div class="subtext">0% (light) &rarr; 100% (dark red) &middot; Click any cell to inspect pair</div>
+        </div>
+        <div id="heatmap-container"></div>
+      </div>
+      <div class="card" style="padding: 18px;">
+        <strong style="font-size: 14px;">How to read this matrix</strong>
+        <ul class="subtext" style="padding-left: 18px; margin: 10px 0 0; line-height: 1.65;">
+          <li>Submissions are ordered by cluster so suspected groups form red blocks along the diagonal.</li>
+          <li>Grey diagonal cells represent a file compared with itself.</li>
+          <li>Hover any cell to see the exact similarity %, and click to open the side-by-side diff.</li>
+        </ul>
+      </div>
+    </div>
+    <div id="hm-tooltip" class="hm-tooltip"></div>
+  </section>
+
+  <!-- Tab 3: Group Graph -->
+  <section id="tab-graph" class="tab-panel">
+    <div class="graph-layout">
+      <div class="card graph-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+          <strong style="font-size: 15px;">Submission cluster network</strong>
+          <div class="subtext">
+            <span style="color: var(--risk-high); font-weight: 700;">&mdash; High (&ge;75%)</span> &nbsp;
+            <span style="color: var(--risk-medium); font-weight: 700;">&mdash; Medium (55&ndash;74%)</span> &nbsp;
+            <span style="color: var(--risk-low); font-weight: 700;">&mdash; Low (&lt;55%)</span>
+          </div>
+        </div>
+        <div id="graph-svg-wrap"></div>
+      </div>
+      <div id="group-cards-wrap" class="group-cards"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="run-data-json" type="application/json">{{ run | tojson }}</script>
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,17 @@
+Dynamic programming solves optimization problems cleanly whenever optimal solutions combine smaller overlapping subproblems recursively.
+
+Memoization augments recursive decomposition with a lookup dictionary that caches solved subproblems before returning repeated answers.
+
+Bottom up tabulation fills structured tables iteratively in topological order and eliminates recursive call stack overhead.
+
+Longest common subsequence computes maximum shared ordered length across sequences despite insertions, deletions, or scattered gaps.
+
+Backtracking through the completed grid reconstructs exact aligned matching blocks without checking exponential candidate subsets.
+
+Rolling array compression drops stale rows when transitions depend solely on immediately preceding matrix layers.
+
+Edit distance generalizes alignment cost by weighting character substitutions, insertions, and deletions uniformly across strings.
+
+String matching with Rabin Karp hashes sliding windows iteratively using modular polynomial arithmetic over token vocabularies.
+
+Algorithm engineers compare memory footprints alongside asymptotic complexity before deploying batch similarity scanners in classrooms.

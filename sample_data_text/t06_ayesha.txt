@@ -1,0 +1,17 @@
+Balanced B-trees minimize mechanical disk seeks by packing dozens of sorted separator keys inside every page node.
+
+Database storage engines align node capacities precisely with four kilobyte operating system virtual memory blocks.
+
+Splitting full internal nodes propagates median boundary keys upward while keeping all leaf pointers uniformly balanced.
+
+Range queries scan sequential leaf links rapidly without revisiting ancestor directory pages repeatedly.
+
+B+ tree variants store payload tuples solely inside leaf pages, expanding branching factor inside upper routing directories.
+
+Write ahead logging guarantees crash durability whenever dirty index pages flush asynchronously onto solid state drives.
+
+Lock crabbing protocols coordinate concurrent reader threads safely alongside page split mutations during heavy workloads.
+
+Prefix compression shrinks variable string keys stored within high fanout directory blocks across archival workloads.
+
+Relational query optimizers estimate disk block transfer costs accurately using tree height and histogram selectivity.

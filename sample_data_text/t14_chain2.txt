@@ -1,0 +1,19 @@
+Bellman-Ford evaluates all graph edges sequentially across V minus one passes to accommodate negative edge weights safely.
+
+Any distance improvement occurring during an extra V-th sweep exposes reachable negative-weight cycles unambiguously.
+
+Dynamic programming recurrence tracks edge count bounds explicitly before propagating updated distance estimates outward.
+
+Distributed distance-vector routing protocols borrow Bellman-Ford relaxation principles across autonomous internet routers.
+
+Shortest path faster algorithm variants place relaxed vertices inside FIFO queues to skip inactive edges cleanly.
+
+Ford-Fulkerson maximizes network flow iteratively by finding augmenting paths inside residual capacity graphs.
+
+Edmonds-Karp chooses shortest augmenting paths via BFS to guarantee polynomial runtime independent of edge capacities.
+
+Minimum cut capacities equal maximum flow values precisely across directed source-to-sink capacity networks.
+
+Bipartite matching reductions model job scheduling allocations cleanly using unit-capacity auxiliary vertices.
+
+Push-relabel preflow methods track node excess heights locally instead of searching full end-to-end paths.
